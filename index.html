@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TranslasiMaster 3D - AR Kamera Live | Warna Kontras Asli vs Hasil</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: #000;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #main-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        #video-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+            transform: scaleX(-1);
+        }
+        
+        #ar-3d-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 2;
+            background: transparent;
+        }
+        
+        .translasi-panel {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 12px;
+            z-index: 100;
+            pointer-events: auto;
+            max-height: 50vh;
+            overflow-y: auto;
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            transition: max-height 0.3s ease;
+        }
+        
+        @media (min-width: 800px) and (orientation: landscape) {
+            .translasi-panel {
+                width: 380px;
+                bottom: 20px;
+                right: 20px;
+                left: auto;
+                max-height: 85vh;
+            }
+        }
+        
+        .panel-section {
+            margin-bottom: 12px;
+            background: rgba(30, 41, 59, 0.6);
+            border-radius: 12px;
+            padding: 10px;
+        }
+        
+        .panel-section h3 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 12px;
+            color: #3b82f6;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border-bottom: 1px solid #334155;
+            padding-bottom: 5px;
+        }
+        
+        .shape-category {
+            margin-bottom: 6px;
+            margin-top: 8px;
+            padding: 3px 8px;
+            background: rgba(59, 130, 246, 0.2);
+            border-radius: 8px;
+            font-weight: 600;
+            color: #3b82f6;
+            font-size: 0.7rem;
+        }
+        .shape-category:first-of-type { margin-top: 0; }
+        
+        .shape-selector {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .shape-btn {
+            background: #1e293b;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 20px;
+            color: #cbd5e1;
+            font-size: 10px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .shape-btn.active {
+            background: linear-gradient(95deg, #3b82f6, #06b6d4);
+            color: white;
+        }
+        
+        .shape-btn i { margin-right: 4px; font-size: 10px; }
+        
+        .coord-input-group {
+            margin-bottom: 8px;
+        }
+        
+        .coord-input-group label {
+            font-size: 10px;
+            color: #94a3b8;
+            display: block;
+            margin-bottom: 3px;
+        }
+        
+        .coord-input {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .coord-input input {
+            flex: 1;
+            padding: 5px 8px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: white;
+            font-size: 11px;
+        }
+        
+        .vector-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .vector-box {
+            flex: 1;
+            text-align: center;
+            background: #0f172a;
+            border-radius: 10px;
+            padding: 6px;
+            border: 1px solid #334155;
+        }
+        
+        .vector-box label {
+            font-size: 9px;
+            color: #3b82f6;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .vector-box input {
+            width: 100%;
+            padding: 6px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: white;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        button {
+            background: #3b82f6;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        button:hover { transform: translateY(-1px); opacity: 0.9; }
+        
+        .btn-translate {
+            background: linear-gradient(105deg, #10b981, #059669);
+            width: 100%;
+            margin-top: 8px;
+            padding: 10px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .action-btn {
+            flex: 1;
+            padding: 5px;
+            font-size: 10px;
+        }
+        
+        .result-box {
+            background: linear-gradient(115deg, #1e1b4b, #059669);
+            padding: 8px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+        
+        .result-coord {
+            font-family: monospace;
+            font-size: 10px;
+            text-align: center;
+            color: white;
+        }
+        
+        .penyelesaian-box {
+            background: #fffbeb;
+            border-left: 3px solid #3b82f6;
+            padding: 8px;
+            border-radius: 10px;
+            font-size: 9px;
+            max-height: 100px;
+            overflow-y: auto;
+            color: #1e293b;
+        }
+        
+        .rumus-box {
+            background: #dbeafe;
+            border-radius: 10px;
+            padding: 6px;
+            text-align: center;
+            font-family: monospace;
+            font-size: 9px;
+            margin-top: 6px;
+        }
+        
+        .info-top {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            background: rgba(0,0,0,0.7);
+            padding: 6px 12px;
+            border-radius: 30px;
+            color: #3b82f6;
+            font-size: 10px;
+            z-index: 100;
+            pointer-events: none;
+            backdrop-filter: blur(4px);
+        }
+        
+        .legend {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: rgba(0,0,0,0.6);
+            padding: 6px 12px;
+            border-radius: 30px;
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+            font-size: 8px;
+            backdrop-filter: blur(4px);
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: white;
+        }
+        
+        .color-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .color-dot.green { background: #10b981; box-shadow: 0 0 4px rgba(16,185,129,0.5); }
+        .color-dot.orange { background: #f59e0b; box-shadow: 0 0 4px rgba(245,158,11,0.5); }
+        .color-dot.blue { background: #3b82f6; box-shadow: 0 0 4px rgba(59,130,246,0.8); }
+        .color-dot.red { background: #ef4444; box-shadow: 0 0 4px rgba(239,68,68,0.5); }
+        
+        .toggle-panel-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #3b82f6;
+            border: none;
+            color: white;
+            font-size: 20px;
+            z-index: 101;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .animation-status {
+            background: #1e293b;
+            padding: 5px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 9px;
+            margin-top: 8px;
+            color: #94a3b8;
+        }
+        
+        .materi-panel {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        
+        .materi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #3b82f6;
+        }
+        
+        .materi-header h3 { font-size: 11px; }
+        
+        .materi-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            color: #cbd5e1;
+            font-size: 9px;
+            line-height: 1.4;
+        }
+        
+        .materi-content.show {
+            max-height: 150px;
+            margin-top: 8px;
+        }
+        
+        .coord-preview {
+            margin-top: 8px;
+            padding: 5px;
+            background: #0f172a;
+            border-radius: 8px;
+            font-size: 9px;
+            text-align: center;
+            color: #10b981;
+        }
+        
+        .info-panel-ar {
+            position: absolute;
+            bottom: 80px;
+            left: 16px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 8px;
+            color: #94a3b8;
+            z-index: 100;
+            pointer-events: none;
+        }
+    </style>
+    
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+<div id="main-container">
+    <video id="video-bg" autoplay playsinline muted></video>
+    <canvas id="ar-3d-canvas"></canvas>
+    
+    <div class="info-top">
+        <i class="fas fa-video"></i> AR TRANSLASI MASTER | Warna KONTRAST: Hijau (Asli) vs Oranye (Hasil)
+    </div>
+    
+    <div class="legend">
+        <div class="legend-item"><div class="color-dot green"></div> Objek Asli (P) - HIJAU</div>
+        <div class="legend-item"><div class="color-dot orange"></div> Hasil Translasi (P') - ORANYE EMAS</div>
+        <div class="legend-item"><div class="color-dot blue"></div> Vektor Pergeseran</div>
+    </div>
+    
+    <div class="info-panel-ar">
+        <i class="fas fa-mouse-pointer"></i> Drag: rotasi | Scroll: zoom | Warna berbeda = mudah dibedakan
+    </div>
+    
+    <div class="translasi-panel" id="controlPanel">
+        <div class="materi-panel" id="materiPanel">
+            <div class="materi-header">
+                <h3><i class="fas fa-book-open"></i> 📖 Materi Translasi (Pergeseran)</h3>
+                <i class="fas fa-chevron-down" id="materiIcon"></i>
+            </div>
+            <div class="materi-content" id="materiContent">
+                <p><strong>Translasi</strong> = pergeseran setiap titik pada bangun dengan jarak dan arah yang sama.</p>
+                <div class="rumus-materi" style="background:#3b82f620; padding:5px; border-radius:8px; text-align:center; margin:5px 0;">
+                    <strong>Rumus:</strong> P(x,y) + T(a,b) = P'(x+a, y+b)
+                </div>
+                <p><span style="color:#10b981">■ Objek ASLI berwarna HIJAU</span> | <span style="color:#f59e0b">■ Objek HASIL TRANSLASI berwarna ORANYE EMAS</span></p>
+            </div>
+        </div>
+        
+        <div class="panel-section">
+            <h3><i class="fas fa-cube"></i> 1. Pilih Objek (Lengkap)</h3>
+            <div class="shape-category"><i class="fas fa-home"></i> Benda Sehari-hari</div>
+            <div class="shape-selector">
+                <button id="shapeMeja" class="shape-btn active"><i class="fas fa-chair"></i> Meja</button>
+                <button id="shapeKursi" class="shape-btn"><i class="fas fa-chair"></i> Kursi</button>
+                <button id="shapeLemari" class="shape-btn"><i class="fas fa-wardrobe"></i> Lemari</button>
+                <button id="shapeKulkas" class="shape-btn"><i class="fas fa-thermometer-half"></i> Kulkas</button>
+                <button id="shapeTV" class="shape-btn"><i class="fas fa-tv"></i> TV</button>
+                <button id="shapeLaptop" class="shape-btn"><i class="fas fa-laptop"></i> Laptop</button>
+            </div>
+            <div class="shape-category"><i class="fas fa-cube"></i> Bangun Ruang (3D)</div>
+            <div class="shape-selector">
+                <button id="shapeCube" class="shape-btn"><i class="fas fa-cube"></i> Kubus</button>
+                <button id="shapeBalok" class="shape-btn"><i class="fas fa-cube"></i> Balok</button>
+                <button id="shapePrisma" class="shape-btn"><i class="fas fa-chart-line"></i> Prisma</button>
+                <button id="shapeLimas" class="shape-btn"><i class="fas fa-chart-pie"></i> Limas</button>
+                <button id="shapeBola" class="shape-btn"><i class="fas fa-futbol"></i> Bola</button>
+                <button id="shapeTabung" class="shape-btn"><i class="fas fa-cylinder"></i> Tabung</button>
+                <button id="shapeKerucut" class="shape-btn"><i class="fas fa-ice-cream"></i> Kerucut</button>
+            </div>
+            <div class="shape-category"><i class="fas fa-shapes"></i> Bangun Datar (2D)</div>
+            <div class="shape-selector">
+                <button id="shapeSegitiga" class="shape-btn"><i class="fas fa-triangle"></i> Segitiga</button>
+                <button id="shapePersegi" class="shape-btn"><i class="fas fa-square"></i> Persegi</button>
+                <button id="shapePersegiPanjang" class="shape-btn"><i class="fas fa-rectangle-ad"></i> Persegi Panjang</button>
+                <button id="shapeLingkaran" class="shape-btn"><i class="fas fa-circle"></i> Lingkaran</button>
+                <button id="shapeJajarGenjang" class="shape-btn"><i class="fas fa-parallelogram"></i> Jajar Genjang</button>
+                <button id="shapeTrapesium" class="shape-btn"><i class="fas fa-chart-line"></i> Trapesium</button>
+                <button id="shapeBelahKetupat" class="shape-btn"><i class="fas fa-diamond"></i> Belah Ketupat</button>
+                <button id="shapeLayang" class="shape-btn"><i class="fas fa-kite"></i> Layang-layang</button>
+                <button id="shapeElips" class="shape-btn"><i class="fas fa-circle-notch"></i> Elips</button>
+                <button id="shapeHexagon" class="shape-btn"><i class="fas fa-hexagon"></i> Segi Enam</button>
+            </div>
+        </div>
+        
+        <div class="panel-section">
+            <h3><i class="fas fa-map-pin"></i> 2. Posisi & Ukuran Awal</h3>
+            <div id="ruangInput">
+                <div class="coord-row"><div class="input-group"><label>Pusat X</label><input type="number" id="ruangX" value="0" step="0.5"></div><div class="input-group"><label>Pusat Y</label><input type="number" id="ruangY" value="0" step="0.5"></div></div>
+                <div class="coord-row"><div class="input-group"><label>Lebar</label><input type="number" id="ruangW" value="1.5" step="0.2"></div><div class="input-group"><label>Tinggi</label><input type="number" id="ruangH" value="1.5" step="0.2"></div><div class="input-group"><label>Kedalaman</label><input type="number" id="ruangD" value="1.5" step="0.2"></div></div>
+            </div>
+            <div class="coord-preview" id="posPreview"><i class="fas fa-location-dot"></i> Posisi awal: (0, 0)</div>
+            <div class="action-buttons"><button id="applyShapeBtn" style="flex:1;"><i class="fas fa-check-circle"></i> Terapkan</button><button id="resetShapeBtn" style="flex:1; background:#64748b;"><i class="fas fa-undo-alt"></i> Reset (0,0)</button></div>
+        </div>
+        
+        <div class="panel-section">
+            <h3><i class="fas fa-vector-square"></i> 3. Vektor Translasi</h3>
+            <div class="translasi-card">
+                <div class="vector-input-group">
+                    <div class="vector-box"><label><i class="fas fa-arrow-right"></i> a (geser X →)</label><input type="number" id="vecX" value="3" step="0.5"></div>
+                    <div class="vector-box"><label><i class="fas fa-arrow-up"></i> b (geser Y ↑)</label><input type="number" id="vecY" value="2" step="0.5"></div>
+                </div>
+            </div>
+            <div class="formula-display"><div class="formula-content" id="formulaText">T = (3, 2)</div></div>
+            <button id="translateBtn" class="btn-translate"><i class="fas fa-arrows-alt"></i> TRANSLASIKAN</button>
+        </div>
+        
+        <div class="panel-section">
+            <h3><i class="fas fa-chalkboard-user"></i> 4. Hasil Translasi</h3>
+            <div class="result-box"><div class="result-coord" id="rumus-text">(x, y) → (x + a, y + b)</div><div class="result-coord" id="hasil-text">Belum ditranslasi</div></div>
+            <div class="penyelesaian-box"><div class="penyelesaian-step" id="penyelesaianStep">Atur vektor translasi lalu klik "TRANSLASIKAN"</div></div>
+        </div>
+        
+        <div class="animation-status" id="animStatus">
+            📷 Kamera AR Aktif | 🟢 Hijau = Asli | 🟠 Oranye = Hasil Translasi
+        </div>
+    </div>
+    
+    <button class="toggle-panel-btn" id="togglePanelBtn">
+        <i class="fas fa-chevron-up"></i>
+    </button>
+</div>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    // ========== KAMERA LIVE ==========
+    const videoElement = document.getElementById('video-bg');
+    async function startCamera() {
+        try {
+            let stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: "environment" } } });
+            videoElement.srcObject = stream;
+            await videoElement.play();
+            document.getElementById('animStatus').innerHTML = '📷 KAMERA AR AKTIF | 🟢 Hijau = Asli | 🟠 Oranye = Hasil Translasi';
+        } catch (err) {
+            try {
+                let stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                videoElement.srcObject = stream;
+                await videoElement.play();
+                document.getElementById('animStatus').innerHTML = '📷 KAMERA AR AKTIF (depan) | Warna kontras asli vs hasil';
+            } catch (error) {
+                document.getElementById('animStatus').innerHTML = '⚠️ Gagal akses kamera.';
+            }
+        }
+    }
+    startCamera();
+    
+    // ========== THREE.JS SETUP ==========
+    const canvas = document.getElementById('ar-3d-canvas');
+    const container = canvas.parentElement;
+    const getSize = () => ({ width: container.clientWidth, height: container.clientHeight });
+    let { width, height } = getSize();
+    
+    const scene = new THREE.Scene();
+    scene.background = null;
+    
+    const camera3D = new THREE.PerspectiveCamera(45, width/height, 0.1, 200);
+    camera3D.position.set(8, 6, 12);
+    camera3D.lookAt(0, 0, 0);
+    
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setClearColor(0x000000, 0);
+    
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(width, height);
+    labelRenderer.domElement.style.cssText = 'position:absolute; top:0; left:0; pointer-events:none; z-index:3';
+    document.getElementById('main-container').appendChild(labelRenderer.domElement);
+    
+    const controls = new OrbitControls(camera3D, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.zoomSpeed = 1.2;
+    controls.enablePan = true;
+    controls.target.set(0, 0, 0);
+    
+    // ========== DATA ==========
+    let currentShape = 'meja';
+    let shapeData = { center: { x: 0, y: 0, z: 0 }, size: { w: 1.5, h: 1.5, d: 1.5 }, radius: 0.8 };
+    let translatedCenter = null;
+    let translationVector = { x: 3, y: 2 };
+    let isTranslated = false;
+    let mainObject = null, translatedObject = null, vectorArrow = null;
+    let dynamicLabels = [];
+    let dynamicAxes = { grid: null, xAxis: null, yAxis: null, labels: [] };
+    
+    // ========== FUNGSI DINAMIS UNTUK RENTANG SUMBU ==========
+    function getDynamicRange() {
+        let points = [shapeData.center];
+        if (isTranslated && translatedCenter) points.push(translatedCenter);
+        
+        let minX = Math.min(...points.map(p => p.x)) - 3;
+        let maxX = Math.max(...points.map(p => p.x)) + 3;
+        let minY = Math.min(...points.map(p => p.y)) - 3;
+        let maxY = Math.max(...points.map(p => p.y)) + 3;
+        
+        if (maxX - minX < 6) { let mid = (minX + maxX) / 2; minX = mid - 3; maxX = mid + 3; }
+        if (maxY - minY < 6) { let mid = (minY + maxY) / 2; minY = mid - 3; maxY = mid + 3; }
+        
+        minX = Math.floor(minX); maxX = Math.ceil(maxX);
+        minY = Math.floor(minY); maxY = Math.ceil(maxY);
+        
+        return { minX, maxX, minY, maxY };
+    }
+    
+    function createDynamicCoordinateSystem() {
+        if (dynamicAxes.grid) scene.remove(dynamicAxes.grid);
+        if (dynamicAxes.xAxis) scene.remove(dynamicAxes.xAxis);
+        if (dynamicAxes.yAxis) scene.remove(dynamicAxes.yAxis);
+        if (dynamicAxes.labels) dynamicAxes.labels.forEach(lbl => scene.remove(lbl));
+        
+        const range = getDynamicRange();
+        const { minX, maxX, minY, maxY } = range;
+        
+        const gridWidth = Math.max(maxX - minX, maxY - minY) + 4;
+        const gridHelper = new THREE.GridHelper(gridWidth, Math.max(20, Math.floor(gridWidth * 2)), 0x3b82f6, 0x334155);
+        gridHelper.position.y = -1.2;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.35;
+        scene.add(gridHelper);
+        dynamicAxes.grid = gridHelper;
+        
+        const xAxisPoints = [new THREE.Vector3(minX - 0.5, 0, 0), new THREE.Vector3(maxX + 0.5, 0, 0)];
+        const xAxisLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(xAxisPoints), new THREE.LineBasicMaterial({ color: 0xff6666, linewidth: 2 }));
+        scene.add(xAxisLine);
+        dynamicAxes.xAxis = xAxisLine;
+        
+        const yAxisPoints = [new THREE.Vector3(0, minY - 0.5, 0), new THREE.Vector3(0, maxY + 0.5, 0)];
+        const yAxisLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(yAxisPoints), new THREE.LineBasicMaterial({ color: 0x66ff66, linewidth: 2 }));
+        scene.add(yAxisLine);
+        dynamicAxes.yAxis = yAxisLine;
+        
+        dynamicAxes.labels = [];
+        
+        for (let x = Math.ceil(minX); x <= maxX; x++) {
+            if (Math.abs(x) < 0.01) continue;
+            const div = document.createElement('div');
+            div.textContent = x;
+            div.style.cssText = `color:#ff8888; font-size:10px; font-weight:bold; background:rgba(0,0,0,0.6); padding:2px 5px; border-radius:10px; min-width:24px; text-align:center;`;
+            const label = new CSS2DObject(div);
+            label.position.set(x, -0.5, 0);
+            scene.add(label);
+            dynamicAxes.labels.push(label);
+        }
+        
+        for (let y = Math.ceil(minY); y <= maxY; y++) {
+            if (Math.abs(y) < 0.01) continue;
+            const div = document.createElement('div');
+            div.textContent = y;
+            div.style.cssText = `color:#88ff88; font-size:10px; font-weight:bold; background:rgba(0,0,0,0.6); padding:2px 5px; border-radius:10px; min-width:24px; text-align:center;`;
+            const label = new CSS2DObject(div);
+            label.position.set(-0.6, y, 0);
+            scene.add(label);
+            dynamicAxes.labels.push(label);
+        }
+        
+        const xLabelDiv = document.createElement('div');
+        xLabelDiv.textContent = 'X →';
+        xLabelDiv.style.cssText = `color:#ff6666; font-size:11px; font-weight:bold; background:rgba(0,0,0,0.7); padding:2px 8px; border-radius:20px;`;
+        const xLabelObj = new CSS2DObject(xLabelDiv);
+        xLabelObj.position.set(maxX + 0.3, 0.2, 0);
+        scene.add(xLabelObj);
+        dynamicAxes.labels.push(xLabelObj);
+        
+        const yLabelDiv = document.createElement('div');
+        yLabelDiv.textContent = 'Y ↑';
+        yLabelDiv.style.cssText = `color:#66ff66; font-size:11px; font-weight:bold; background:rgba(0,0,0,0.7); padding:2px 8px; border-radius:20px;`;
+        const yLabelObj = new CSS2DObject(yLabelDiv);
+        yLabelObj.position.set(0.2, maxY + 0.3, 0);
+        scene.add(yLabelObj);
+        dynamicAxes.labels.push(yLabelObj);
+        
+        if (minX <= 0 && maxX >= 0 && minY <= 0 && maxY >= 0) {
+            const originDiv = document.createElement('div');
+            originDiv.textContent = 'O(0,0)';
+            originDiv.style.cssText = `color:#ffffff; font-size:10px; font-weight:bold; background:rgba(0,0,0,0.8); padding:2px 8px; border-radius:20px; border:1px solid white;`;
+            const originLabel = new CSS2DObject(originDiv);
+            originLabel.position.set(-0.4, -0.6, 0);
+            scene.add(originLabel);
+            dynamicAxes.labels.push(originLabel);
+        }
+    }
+    
+    // ========== OBJEK DENGAN WARNA KONTRAST ==========
+    // Warna ASLI: HIJAU (0x10b981) | Warna HASIL TRANSLASI: ORANYE EMAS (0xf59e0b)
+    
+    function createMejaRealistis(center, size, isResult = false) {
+        const group = new THREE.Group();
+        const w = size.w, h = size.h, d = size.d;
+        const baseColor = isResult ? 0xf59e0b : 0x10b981;
+        const darkColor = isResult ? 0xb45309 : 0x059669;
+        const woodMat = new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.3, metalness: 0.1, emissive: isResult ? 0x7c2d12 : 0x064e3b, emissiveIntensity: 0.1 });
+        const top = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.1, d), woodMat);
+        top.position.set(0, h/2 - h*0.05, 0);
+        top.castShadow = true;
+        group.add(top);
+        const legMat = new THREE.MeshStandardMaterial({ color: darkColor });
+        const legGeo = new THREE.CylinderGeometry(w * 0.08, w * 0.1, h * 0.65, 8);
+        [[-w/2.2, -h*0.2, -d/2.2], [w/2.2, -h*0.2, -d/2.2], [-w/2.2, -h*0.2, d/2.2], [w/2.2, -h*0.2, d/2.2]].forEach(pos => {
+            const leg = new THREE.Mesh(legGeo, legMat);
+            leg.position.set(pos[0], pos[1], pos[2]);
+            leg.castShadow = true;
+            group.add(leg);
+        });
+        group.position.set(center.x, center.y, center.z);
+        return group;
+    }
+    
+    function createKursiRealistis(center, size, isResult = false) {
+        const group = new THREE.Group();
+        const w = size.w, h = size.h, d = size.d;
+        const baseColor = isResult ? 0xf59e0b : 0x10b981;
+        const cushionMat = new THREE.MeshStandardMaterial({ color: baseColor });
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.12, d), cushionMat);
+        seat.position.set(0, 0, 0); seat.castShadow = true;
+        group.add(seat);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.45, w * 0.08), cushionMat);
+        back.position.set(0, h * 0.32, -d/2 + 0.1); back.castShadow = true;
+        group.add(back);
+        const legMat = new THREE.MeshStandardMaterial({ color: isResult ? 0x92400e : 0x065f46 });
+        const legGeo = new THREE.CylinderGeometry(w * 0.07, w * 0.09, h * 0.35, 6);
+        [[-w/2.3, -h*0.15, -d/2.3], [w/2.3, -h*0.15, -d/2.3], [-w/2.3, -h*0.15, d/2.3], [w/2.3, -h*0.15, d/2.3]].forEach(pos => {
+            const leg = new THREE.Mesh(legGeo, legMat);
+            leg.position.set(pos[0], pos[1], pos[2]);
+            leg.castShadow = true;
+            group.add(leg);
+        });
+        group.position.set(center.x, center.y, center.z);
+        return group;
+    }
+    
+    function createLemariRealistis(center, size, isResult = false) {
+        const group = new THREE.Group();
+        const w = size.w, h = size.h, d = size.d;
+        const baseColor = isResult ? 0xf59e0b : 0x10b981;
+        const bodyMat = new THREE.MeshStandardMaterial({ color: baseColor });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
+        body.castShadow = true;
+        group.add(body);
+        const doorMat = new THREE.MeshStandardMaterial({ color: isResult ? 0xd97706 : 0x34d399 });
+        const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(w * 0.48, h * 0.9, 0.05), doorMat);
+        leftDoor.position.set(-w * 0.25, 0, d/2 + 0.03);
+        group.add(leftDoor);
+        const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(w * 0.48, h * 0.9, 0.05), doorMat);
+        rightDoor.position.set(w * 0.25, 0, d/2 + 0.03);
+        group.add(rightDoor);
+        group.position.set(center.x, center.y, center.z);
+        return group;
+    }
+    
+    function createKulkasRealistis(center, size, isResult = false) {
+        const group = new THREE.Group();
+        const w = size.w, h = size.h, d = size.d;
+        const baseColor = isResult ? 0xf59e0b : 0x10b981;
+        const bodyMat = new THREE.MeshStandardMaterial({ color: baseColor, metalness: 0.3 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
+        body.castShadow = true;
+        group.add(body);
+        group.position.set(center.x, center.y, center.z);
+        return group;
+    }
+    
+    function createTVRealistis(center, size, isResult = false) {
+        const group = new THREE.Group();
+        const w = size.w, h = size.h, d = 0.12;
+        const baseColor = isResult ? 0xf59e0b : 0x10b981;
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: baseColor, metalness: 0.5 }));
+        body.castShadow = true;
+        group.add(body);
+        const screen = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, h * 0.82, 0.03), new THREE.MeshStandardMaterial({ color: isResult ? 0xd97706 : 0x34d399, emissive: isResult ? 0x7c2d12 : 0x064e3b, emissiveIntensity: 0.15 }));
+        screen.position.set(0, 0, d/2 + 0.02);
+        group.add(screen);
+        group.position.set(center.x, center.y, center.z);
+        return group;
+    }
+    
+    function createLaptopRealistis(center, size, isResult = false) {
+        const group = new THREE.Group();
+        const w = size.w, h = size.h, d = size.d;
+        const baseColor = isResult ? 0xf59e0b : 0x10b981;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.08, d), new THREE.MeshStandardMaterial({ color: baseColor, metalness: 0.5 }));
+        base.position.set(0, -h * 0.2, 0);
+        base.castShadow = true;
+        group.add(base);
+        const screen = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, h * 0.55, 0.05), new THREE.MeshStandardMaterial({ color: isResult ? 0xd97706 : 0x34d399, emissive: isResult ? 0x7c2d12 : 0x064e3b, emissiveIntensity: 0.1 }));
+        screen.position.set(0, h * 0.15, -d * 0.35);
+        screen.rotation.x = -0.45;
+        screen.castShadow = true;
+        group.add(screen);
+        group.position.set(center.x, center.y, center.z);
+        return group;
+    }
+    
+    function create3DObject(shape, center, size, isResult = false) {
+        const w = size.w, h = size.h, d = size.d;
+        const baseColor = isResult ? 0xf59e0b : 0x10b981;
+        const material = new THREE.MeshStandardMaterial({ color: baseColor, metalness: 0.3, roughness: 0.4, emissive: isResult ? 0x7c2d12 : 0x064e3b, emissiveIntensity: 0.1 });
+        let mesh;
+        if (shape === 'cube') mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        else if (shape === 'bola') mesh = new THREE.Mesh(new THREE.SphereGeometry(w/2, 64, 64), material);
+        else if (shape === 'tabung') mesh = new THREE.Mesh(new THREE.CylinderGeometry(w/2, w/2, h, 32), material);
+        else if (shape === 'prisma') mesh = new THREE.Mesh(new THREE.CylinderGeometry(w/1.5, w/1.5, h, 3), material);
+        else if (shape === 'limas') mesh = new THREE.Mesh(new THREE.ConeGeometry(w/1.5, h, 4), material);
+        else if (shape === 'kerucut') mesh = new THREE.Mesh(new THREE.ConeGeometry(w/2, h, 32), material);
+        else mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        mesh.position.set(center.x, center.y, center.z);
+        mesh.castShadow = true;
+        return mesh;
+    }
+    
+    function create2DShape(shape, center, size, isResult = false) {
+        const w = size.w, h = size.h;
+        const baseColor = isResult ? 0xf59e0b : 0x10b981;
+        const material = new THREE.MeshStandardMaterial({ color: baseColor, side: THREE.DoubleSide, emissive: isResult ? 0x7c2d12 : 0x064e3b, emissiveIntensity: 0.1 });
+        let mesh;
+        if (shape === 'segitiga') {
+            const sh = new THREE.Shape();
+            sh.moveTo(0, h/2); sh.lineTo(-w/2, -h/2); sh.lineTo(w/2, -h/2); sh.closePath();
+            mesh = new THREE.Mesh(new THREE.ShapeGeometry(sh), material);
+            mesh.rotation.x = -Math.PI/2;
+        } else if (shape === 'lingkaran') {
+            mesh = new THREE.Mesh(new THREE.CylinderGeometry(w/2, w/2, 0.05, 64), material);
+        } else if (shape === 'jajargenjang') {
+            const sh = new THREE.Shape();
+            sh.moveTo(-w/2, -h/2); sh.lineTo(w/2, -h/2); sh.lineTo(w/2 + w/3, h/2); sh.lineTo(-w/2 + w/3, h/2); sh.closePath();
+            mesh = new THREE.Mesh(new THREE.ShapeGeometry(sh), material);
+            mesh.rotation.x = -Math.PI/2;
+        } else if (shape === 'trapesium') {
+            const sh = new THREE.Shape();
+            sh.moveTo(-w/2, -h/2); sh.lineTo(w/2, -h/2); sh.lineTo(w/3, h/2); sh.lineTo(-w/3, h/2); sh.closePath();
+            mesh = new THREE.Mesh(new THREE.ShapeGeometry(sh), material);
+            mesh.rotation.x = -Math.PI/2;
+        } else if (shape === 'belahketupat') {
+            const sh = new THREE.Shape();
+            sh.moveTo(0, h/2); sh.lineTo(w/2, 0); sh.lineTo(0, -h/2); sh.lineTo(-w/2, 0); sh.closePath();
+            mesh = new THREE.Mesh(new THREE.ShapeGeometry(sh), material);
+            mesh.rotation.x = -Math.PI/2;
+        } else if (shape === 'layang') {
+            const sh = new THREE.Shape();
+            sh.moveTo(0, h/2); sh.lineTo(w/2, 0); sh.lineTo(0, -h/3); sh.lineTo(-w/2, 0); sh.closePath();
+            mesh = new THREE.Mesh(new THREE.ShapeGeometry(sh), material);
+            mesh.rotation.x = -Math.PI/2;
+        } else if (shape === 'elips') {
+            mesh = new THREE.Mesh(new THREE.SphereGeometry(w/2, 64, 64), material);
+            mesh.scale.set(1, h/w, 0.05);
+        } else if (shape === 'hexagon') {
+            const sh = new THREE.Shape();
+            for(let i=0; i<6; i++) {
+                const angle = (i * 60 - 30) * Math.PI/180;
+                const x = Math.cos(angle) * w/2;
+                const y = Math.sin(angle) * h/2;
+                if(i===0) sh.moveTo(x, y);
+                else sh.lineTo(x, y);
+            }
+            sh.closePath();
+            mesh = new THREE.Mesh(new THREE.ShapeGeometry(sh), material);
+            mesh.rotation.x = -Math.PI/2;
+        } else {
+            mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), material);
+        }
+        mesh.position.set(center.x, center.y, center.z);
+        return mesh;
+    }
+    
+    function createObject(shape, center, size, isResult = false) {
+        const realistic = ['meja','kursi','lemari','kulkas','tv','laptop'];
+        const threeDim = ['cube','balok','prisma','limas','bola','tabung','kerucut'];
+        
+        if (realistic.includes(shape)) {
+            switch(shape) {
+                case 'meja': return createMejaRealistis(center, size, isResult);
+                case 'kursi': return createKursiRealistis(center, size, isResult);
+                case 'lemari': return createLemariRealistis(center, size, isResult);
+                case 'kulkas': return createKulkasRealistis(center, size, isResult);
+                case 'tv': return createTVRealistis(center, size, isResult);
+                case 'laptop': return createLaptopRealistis(center, size, isResult);
+                default: return createMejaRealistis(center, size, isResult);
+            }
+        } else if (threeDim.includes(shape)) {
+            return create3DObject(shape, center, size, isResult);
+        } else {
+            return create2DShape(shape, center, size, isResult);
+        }
+    }
+    
+    // ========== VEKTOR & LABEL ==========
+    function updateVectorArrow() {
+        if (vectorArrow) scene.remove(vectorArrow);
+        vectorArrow = null;
+        if (!isTranslated || !translatedCenter) return;
+        const start = new THREE.Vector3(shapeData.center.x, shapeData.center.y, 0);
+        const end = new THREE.Vector3(translatedCenter.x, translatedCenter.y, 0);
+        const dir = new THREE.Vector3().subVectors(end, start);
+        const length = dir.length();
+        if (length > 0.05) {
+            dir.normalize();
+            vectorArrow = new THREE.ArrowHelper(dir, start, length, 0x3b82f6, 0.7, 0.4);
+            scene.add(vectorArrow);
+        }
+    }
+    
+    function updateObjectLabels() {
+        dynamicLabels.forEach(lbl => scene.remove(lbl));
+        dynamicLabels = [];
+        
+        const pDiv = document.createElement('div');
+        pDiv.textContent = `P (${shapeData.center.x}, ${shapeData.center.y})`;
+        pDiv.style.cssText = `color:#10b981; font-size:10px; font-weight:bold; background:rgba(0,0,0,0.7); padding:2px 10px; border-radius:20px; border:1px solid #10b981; white-space:nowrap;`;
+        const pLabel = new CSS2DObject(pDiv);
+        pLabel.position.set(shapeData.center.x, shapeData.center.y + 0.9, 0);
+        scene.add(pLabel);
+        dynamicLabels.push(pLabel);
+        
+        if (isTranslated && translatedCenter) {
+            const pPrimeDiv = document.createElement('div');
+            pPrimeDiv.textContent = `P' (${translatedCenter.x}, ${translatedCenter.y})`;
+            pPrimeDiv.style.cssText = `color:#f59e0b; font-size:10px; font-weight:bold; background:rgba(0,0,0,0.7); padding:2px 10px; border-radius:20px; border:1px solid #f59e0b; white-space:nowrap;`;
+            const pPrimeLabel = new CSS2DObject(pPrimeDiv);
+            pPrimeLabel.position.set(translatedCenter.x, translatedCenter.y + 0.9, 0);
+            scene.add(pPrimeLabel);
+            dynamicLabels.push(pPrimeLabel);
+        }
+    }
+    
+    function updateVisuals() {
+        if (mainObject) scene.remove(mainObject);
+        if (translatedObject) scene.remove(translatedObject);
+        
+        mainObject = createObject(currentShape, shapeData.center, shapeData.size, false);
+        scene.add(mainObject);
+        
+        if (isTranslated && translatedCenter) {
+            translatedObject = createObject(currentShape, translatedCenter, shapeData.size, true);
+            scene.add(translatedObject);
+        }
+        
+        updateVectorArrow();
+        updateObjectLabels();
+        createDynamicCoordinateSystem();
+        
+        const targetX = isTranslated && translatedCenter ? (shapeData.center.x + translatedCenter.x) / 2 : shapeData.center.x;
+        const targetY = isTranslated && translatedCenter ? (shapeData.center.y + translatedCenter.y) / 2 : shapeData.center.y;
+        controls.target.set(targetX, targetY, 0);
+        controls.update();
+    }
+    
+    function updateInfo() {
+        const a = translationVector.x, b = translationVector.y;
+        document.getElementById('formulaText').innerHTML = `T = (${a}, ${b})`;
+        document.getElementById('rumus-text').innerHTML = `(x, y) → (x + ${a}, y + ${b})`;
+        if (isTranslated && translatedCenter) {
+            document.getElementById('hasil-text').innerHTML = `(${shapeData.center.x}, ${shapeData.center.y}) → (${translatedCenter.x}, ${translatedCenter.y})`;
+            document.getElementById('penyelesaianStep').innerHTML = `
+                <strong>📐 Langkah-langkah translasi:</strong><br>
+                1. Titik awal P <span style="color:#10b981">(HIJAU)</span> (${shapeData.center.x}, ${shapeData.center.y})<br>
+                2. Vektor translasi T = (${a}, ${b})<br>
+                3. Rumus: P' = P + T<br>
+                4. P' = <span style="color:#f59e0b">(ORANYE)</span> (${translatedCenter.x}, ${translatedCenter.y})<br>
+                🎯 <strong>Warna berbeda memudahkan identifikasi:</strong> HIJAU = Asli, ORANYE = Hasil Translasi
+            `;
+        } else {
+            document.getElementById('hasil-text').innerHTML = 'Belum ditranslasi';
+            document.getElementById('penyelesaianStep').innerHTML = 'Klik "TRANSLASIKAN" untuk melihat pergeseran. Objek asli berwarna HIJAU, hasil translasi akan berwarna ORANYE.';
+        }
+    }
+    
+    function processTranslation() {
+        const a = parseFloat(document.getElementById('vecX').value) || 0;
+        const b = parseFloat(document.getElementById('vecY').value) || 0;
+        translationVector = { x: a, y: b };
+        translatedCenter = { x: shapeData.center.x + a, y: shapeData.center.y + b, z: 0 };
+        isTranslated = true;
+        updateVisuals();
+        updateInfo();
+        document.getElementById('animStatus').innerHTML = `✅ Translasi selesai! 🟢 Hijau = Asli | 🟠 Oranye = Hasil Translasi | Vektor biru = (${a}, ${b})`;
+    }
+    
+    function applyShape() {
+        const x = parseFloat(document.getElementById('ruangX').value) || 0;
+        const y = parseFloat(document.getElementById('ruangY').value) || 0;
+        const w = parseFloat(document.getElementById('ruangW').value) || 1.5;
+        const h = parseFloat(document.getElementById('ruangH').value) || 1.5;
+        const d = parseFloat(document.getElementById('ruangD').value) || 1.5;
+        shapeData.center = { x, y, z: 0 };
+        shapeData.size = { w, h, d };
+        isTranslated = false;
+        translatedCenter = null;
+        updateVisuals();
+        updateInfo();
+        document.getElementById('posPreview').innerHTML = `<i class="fas fa-location-dot"></i> Posisi awal: (${x}, ${y})`;
+    }
+    
+    function resetShape() {
+        shapeData.center = { x: 0, y: 0, z: 0 };
+        document.getElementById('ruangX').value = 0;
+        document.getElementById('ruangY').value = 0;
+        isTranslated = false;
+        translatedCenter = null;
+        updateVisuals();
+        updateInfo();
+        document.getElementById('posPreview').innerHTML = `<i class="fas fa-location-dot"></i> Posisi awal: (0, 0)`;
+    }
+    
+    function changeShape(shape) {
+        currentShape = shape;
+        isTranslated = false;
+        translatedCenter = null;
+        updateVisuals();
+        updateInfo();
+        document.getElementById('animStatus').innerHTML = `🔷 Bentuk: ${shape.toUpperCase()} | 🟢 Hijau = Asli | 🟠 Oranye (setelah translasi)`;
+    }
+    
+    function addLights() {
+        const ambient = new THREE.AmbientLight(0x404060, 0.7); scene.add(ambient);
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        mainLight.position.set(5, 8, 4);
+        mainLight.castShadow = true;
+        scene.add(mainLight);
+        const fillLight = new THREE.PointLight(0x4466cc, 0.4); fillLight.position.set(0, -2, 0); scene.add(fillLight);
+        const backLight = new THREE.PointLight(0xffaa66, 0.4); backLight.position.set(-2, 3, -5); scene.add(backLight);
+        const rimLight = new THREE.PointLight(0xffaa88, 0.5); rimLight.position.set(3, 4, -4); scene.add(rimLight);
+    }
+    
+    function handleResize() {
+        const { width, height } = getSize();
+        camera3D.aspect = width/height;
+        camera3D.updateProjectionMatrix();
+        renderer.setSize(width, height);
+        labelRenderer.setSize(width, height);
+    }
+    
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera3D);
+        labelRenderer.render(scene, camera3D);
+    }
+    
+    function init() {
+        addLights();
+        createDynamicCoordinateSystem();
+        updateVisuals();
+        updateInfo();
+        animate();
+        window.addEventListener('resize', handleResize);
+        
+        const shapes = ['Meja','Kursi','Lemari','Kulkas','TV','Laptop','Cube','Balok','Prisma','Limas','Bola','Tabung','Kerucut',
+            'Segitiga','Persegi','PersegiPanjang','Lingkaran','JajarGenjang','Trapesium','BelahKetupat','Layang','Elips','Hexagon'];
+        shapes.forEach(s => {
+            const btn = document.getElementById(`shape${s}`);
+            if(btn) btn.addEventListener('click', () => {
+                changeShape(s.toLowerCase());
+                document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+        
+        document.getElementById('applyShapeBtn').addEventListener('click', applyShape);
+        document.getElementById('resetShapeBtn').addEventListener('click', resetShape);
+        document.getElementById('translateBtn').addEventListener('click', processTranslation);
+        
+        const materiPanel = document.getElementById('materiPanel');
+        const materiContent = document.getElementById('materiContent');
+        const materiIcon = document.getElementById('materiIcon');
+        materiPanel.addEventListener('click', () => {
+            materiContent.classList.toggle('show');
+            materiIcon.style.transform = materiContent.classList.contains('show') ? 'rotate(180deg)' : 'rotate(0)';
+        });
+        
+        let panelMinimized = false;
+        const panel = document.getElementById('controlPanel');
+        const toggleBtn = document.getElementById('togglePanelBtn');
+        toggleBtn.addEventListener('click', () => {
+            panelMinimized = !panelMinimized;
+            if (panelMinimized) {
+                panel.style.maxHeight = '60px';
+                panel.style.overflow = 'hidden';
+                toggleBtn.innerHTML = '<i class="fas fa-chevron-down"></i>';
+            } else {
+                panel.style.maxHeight = '50vh';
+                panel.style.overflow = 'auto';
+                toggleBtn.innerHTML = '<i class="fas fa-chevron-up"></i>';
+            }
+        });
+    }
+    
+    init();
+</script>
+</body>
+</html>
